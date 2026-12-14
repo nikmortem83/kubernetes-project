@@ -17,15 +17,13 @@ case "$cmd" in
     kubectl config use-context minikube
 
     echo "==> Настройка inotify/file-max на нодах (нужно Promtail)"
-    for node in $(minikube node list | awk '{print $2}' | grep -v '^$'); do
-      echo "    node: $node"
-      minikube ssh -n "$node" -- <<'EOF'
-        sudo sysctl -w fs.inotify.max_user_instances=1024
-        sudo sysctl -w fs.inotify.max_user_watches=1048576
-        sudo sysctl -w fs.file-max=262144
-        echo -e "fs.inotify.max_user_instances=1024\nfs.inotify.max_user_watches=1048576" | \
-          sudo tee /etc/sysctl.d/99-promtail.conf
-        sudo sysctl --system
+    minikube ssh --all-nodes -- bash -s <<'EOF'
+      sudo sysctl -w fs.inotify.max_user_instances=1024
+      sudo sysctl -w fs.inotify.max_user_watches=1048576
+      sudo sysctl -w fs.file-max=262144
+      printf 'fs.inotify.max_user_instances=1024\nfs.inotify.max_user_watches=1048576\n' | \
+        sudo tee /etc/sysctl.d/99-promtail.conf
+      sudo sysctl --system
 EOF
     done
     echo "==> Кластер готов: $(minikube ip)"
