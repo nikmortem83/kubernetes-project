@@ -212,22 +212,45 @@ helm upgrade --install kiali-server kiali/kiali-server \
 #### 🌟 ./scripts/destroy-all.sh (chmod +x kubernetes-project/scripts/destroy-all.sh)
 
 
-1. Ставим gitlab-runner на Debian
+### 1. Ставим gitlab-runner на Debian
 curl -L "https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh" | sudo bash
 sudo apt install -y gitlab-runner
 sudo useradd --comment 'GitLab Runner' --create-home gitlab-runner --shell /bin/bash
 
-2. Регистрируем раннер
+### 2. Регистрируем раннер
 sudo gitlab-runner register \
   --url https://gitlab.com \
-  --token glrt-XXXX... \
-  --executor shell \
-  --tag-list shell
+  --token glrt-LewgZBme8tfwVacBBbm80GM6MQpvOjEKcDoxaHJxamIKdDozCnU6cjRnZXcc.01.1o1p69fb2
 
-3. Права и окружение для пользователя gitlab-runner
+
+### 3. Права и окружение для пользователя gitlab-runner
 sudo usermod -aG docker gitlab-runner
 sudo systemctl restart gitlab-runner
 
+
+#### kubeuser@DebianKube:~/Kubernetes-2026-05/kubernetes-project$ gitlab-runner --version
+#### Version:      19.7.0
+#### Git revision: 9436a8e2
+#### Git branch:   19-7-stable
+#### GO version:   go1.26.11
+#### Built:        2026-12-16T06:32:40Z
+#### OS/Arch:      linux/amd64
+#### kubeuser@DebianKube:~/Kubernetes-2026-05/kubernetes-project$ sudo -u gitlab-runner bash -c 'id -nG'
+#### gitlab-runner docker
+#### kubeuser@DebianKube:~/Kubernetes-2026-05/kubernetes-project$ sudo -u gitlab-runner yc version 
+#### Yandex Cloud CLI 1.41.0 linux/amd64
+#### kubeuser@DebianKube:~/Kubernetes-2026-05/kubernetes-project$ sudo -u gitlab-runner bash -c 'which minikube kubectl helm terraform yc istioctl && docker ps'
+#### /usr/local/bin/minikube
+#### /usr/local/bin/kubectl
+#### /usr/local/bin/helm
+#### /usr/local/bin/terraform
+#### /usr/local/bin/yc
+#### /usr/local/bin/istioctl
+#### CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+#### kubeuser@DebianKube:~/Kubernetes-2026-05/kubernetes-project$ sudo gitlab-runner verify
+#### Runtime platform                                    arch=amd64 os=linux pid=11530 revision=9436a8e2 version=19.7.0
+#### Running in system-mode.                            
+#### Verifying runner... is valid                        correlation_id=a6afd4b7ba3b2d6f-ARN runner=LewgZBme8 runner_name=shell
 
 
 ## 🎉 Развертывание в Yandex Cloud - kubernetes-project-prod
