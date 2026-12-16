@@ -174,7 +174,7 @@ helm upgrade --install boutique helm/online-boutique \
 kubectl apply -f manifests/frontend-asm-ingress.yaml
 kubectl apply -f manifests/istio-metrics.yaml
 kubectl apply -f manifests/mon-prometheusrule.yaml 
-kubectl apply -f manifests/mon-networkpolicy.yaml
+kubectl apply -f manifests/mon-networkpolicy.yaml.gitlab-ci.yml
 
 ### удаление правил и политик
 kubectl delete -f manifests/frontend-asm-ingress.yaml
@@ -210,6 +210,24 @@ helm upgrade --install kiali-server kiali/kiali-server \
 
 ### Удаление кластера:
 #### 🌟 ./scripts/destroy-all.sh (chmod +x kubernetes-project/scripts/destroy-all.sh)
+
+
+1. Ставим gitlab-runner на Debian
+curl -L "https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh" | sudo bash
+sudo apt install -y gitlab-runner
+sudo useradd --comment 'GitLab Runner' --create-home gitlab-runner --shell /bin/bash
+
+2. Регистрируем раннер
+sudo gitlab-runner register \
+  --url https://gitlab.com \
+  --token glrt-XXXX... \
+  --executor shell \
+  --tag-list shell
+
+3. Права и окружение для пользователя gitlab-runner
+sudo usermod -aG docker gitlab-runner
+sudo systemctl restart gitlab-runner
+
 
 
 ## 🎉 Развертывание в Yandex Cloud - kubernetes-project-prod
@@ -313,6 +331,8 @@ argocd app get boutique            # Healthy + Synced
 ##### 1. Создаём проект в GitLab с зеркалом
 gitlab.com → New project → Import project → Repository by URL
 
+https://gitlab.com/kubernetes-2026-05/nikmortem83_repo.git
+
 ##### 2. Включаем и настраиваем зеркалирование
 glab api projects/<project_id> -X PUT \
   -f mirror=true \
@@ -330,7 +350,7 @@ glab ci run -R nikmortem83/kubernetes-project -f DEPLOY_TARGET=cloud
 
 ##### Рабочий цикл в гибриде:
 cd ~/Kubernetes-2026-05/kubernetes-project
-git remove -v  # origin должен указывать на github.com
+git remote -v
 git add .
 git commit -m "add  gateway manifest"
 git push origin main
@@ -341,3 +361,14 @@ glab api project/<project_id> -X /mirror/pull
 ###### Пайплан самостоятельно стартует (mirror_trigger_builds)
 glab ci list -R nikmortem83/kubernetes-project
 glab ci status -R nikmortem83/kubernetes-project
+
+
+#### Скрины пайплайна
+
+[![Pipeline overview](/manifests/img/pipeline-overview.png)](/manifests/img/pipeline-overview.png)
+
+[![Deploy minikube job](/manifests/img/pipeline-minikube.png)](/manifests/img/pipeline-minikube.png)
+
+[![Deploy cloud job](/manifests/img/pipeline-cloud.png)](/manifests/img/pipeline-cloud.png)
+
+[![ArgoCD sync](/manifests/img/pipeline-argocd.png)](/manifests/img/pipeline-argocd.png)

@@ -1,26 +1,69 @@
+stages:
+  - validate
+  - plan
+  - deploy
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
+
+default:
+  before_script:
+    - chmod +x ./scripts/*.sh
+
+variables:
+  DEPLOY_TARGET: "minikube"
+  TF_DIR: "terraform"
+
+terraform-validate:
+  stage: validate
+  tags: [shell]
+  script:
+    - cd $TF_DIR
+    - terraform init -backend=false
+    - terraform validate
+
+terraform-plan:
+  stage: plan
+  tags: [shell]
+  rules:
+    - if: '$DEPLOY_TARGET == "cloud"'
+  script:
+    - cd $TF_DIR
+    - terraform init
+    - terraform plan -out=tfplan
+  artifacts:
+    paths:
+      - terraform/tfplan
+    expire_in: 1 hour
+
 deploy-minikube:
   stage: deploy
-  tags: [shell, minikube]
+  tags: [shell]
   script:
     - ./scripts/minikube.sh up
     - ./scripts/deploy-all.sh dev
   environment:
     name: dev
   rules:
-    - if: '$DEPLOY_TARGET == "minikube" && $CI_COMMIT_BRANCH == "Kubernetes-project-dev"'
+    - if: '$DEPLOY_TARGET != "cloud"'
 
 deploy-cloud:
   stage: deploy
+  tags: [shell]
   needs: [terraform-plan]
   script:
     - cd $TF_DIR
+    - terraform init
     - terraform apply -input=false -auto-approve tfplan
     - CLUSTER_ID=$(terraform output -raw cluster_id)
-    - ~/.yandex-cloud/bin/yc managed-kubernetes cluster get-credentials --id $CLUSTER_ID --external
+    - yc managed-kubernetes cluster get-credentials --id $CLUSTER_ID --external
     - kubectl get nodes
     - cd "$CI_PROJECT_DIR"
     - ./scripts/deploy-all.sh prod
   environment:
     name: prod
   rules:
-    - if: '$DEPLOY_TARGET == "cloud" && $CI_COMMIT_BRANCH == "Kubernetes-project-prod"'
+    - if: '$DEPLOY_TARGET == "cloud"'
+      when: manual
