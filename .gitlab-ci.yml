@@ -16,7 +16,6 @@ default:
 variables:
   DEPLOY_TARGET: "cloud"          # по умолчанию — minikube; переопределяется при Run pipeline
   TF_DIR: "terraform"
-  TF_CLI_CONFIG_FILE: "$CI_PROJECT_DIR/terraform/.terraformrc"
 
   # Маппинг секретов из CI/CD Variables в переменные Terraform
   TF_VAR_yc_token: "$YC_TOKEN"
