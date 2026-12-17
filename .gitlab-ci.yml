@@ -7,14 +7,13 @@ stages:
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "web"'
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
 default:
   before_script:
     - chmod +x ./scripts/*.sh
 
 variables:
-  DEPLOY_TARGET: "minikube"          # по умолчанию — minikube; переопределяется при Run pipeline на cloud
+  DEPLOY_TARGET: "cloud"          # по умолчанию — minikube; переопределяется при Run pipeline на cloud
   TF_DIR: "terraform"
 
   # Маппинг секретов из CI/CD Variables в переменные Terraform
