@@ -227,6 +227,13 @@ sudo gitlab-runner register \
 sudo usermod -aG docker gitlab-runner
 sudo systemctl restart gitlab-runner
 
+sudo -u gitlab-runner tee /home/gitlab-runner/.terraformrc <<'EOF'
+provider_installation {
+  network_mirror {
+    url = "https://terraform-mirror.yandexcloud.net"
+  }
+}
+EOF
 
 #### kubeuser@DebianKube:~/Kubernetes-2026-05/kubernetes-project$ gitlab-runner --version
 #### Version:      19.7.0
@@ -328,7 +335,7 @@ argocd app sync boutique     # ручной sync, если нужен немед
 #### NODE_COUNT	            3                       количество узлов
 #### ARGOCD_ADMIN_PASSWORD	masked, protected	      пароль admin ArgoCD облачного кластера
 
-!
+
 
 #### 🌟 Запуск и проверка
 ##### 1. Коммит пайплайна
@@ -364,6 +371,9 @@ glab api projects/<project_id> -X PUT \
   -f mirror_trigger_builds=true \
   -f pull_mirror="https://<user>:<PAT>@github.com/nikmortem83/kubernetes-project.git"
 
+
+
+
 ##### 3. Запускаем первый синк вручную
 glab api projects/<project_id> -X POST /mirror/pull
 
@@ -387,8 +397,7 @@ glab api project/<project_id> -X /mirror/pull
 glab ci list -R nikmortem83/kubernetes-project
 glab ci status -R nikmortem83/kubernetes-project
 
-
-#### Скрины пайплайна
+#### Скрин пайплайна
 
 [![Pipeline overview](/manifests/img/pipeline-overview.png)](/manifests/img/pipeline-overview.png)
 
