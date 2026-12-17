@@ -25,7 +25,6 @@ case "$cmd" in
         sudo tee /etc/sysctl.d/99-promtail.conf
       sudo sysctl --system
 EOF
-    done
     echo "==> Кластер готов: $(minikube ip)"
     ;;
   down)

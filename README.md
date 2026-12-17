@@ -217,10 +217,10 @@ curl -L "https://packages.gitlab.com/install/repositories/runner/gitlab-runner/s
 sudo apt install -y gitlab-runner
 sudo useradd --comment 'GitLab Runner' --create-home gitlab-runner --shell /bin/bash
 
-### 2. Регистрируем раннер
+### 2. Регистрируем раннер Settings → CI/CD → Runners
 sudo gitlab-runner register \
   --url https://gitlab.com \
-  --token glrt-LewgZBme8tfwVacBBbm80GM6MQpvOjEKcDoxaHJxamIKdDozCnU6cjRnZXcc.01.1o1p69fb2
+  --token glrt-...
 
 
 ### 3. Права и окружение для пользователя gitlab-runner
@@ -326,7 +326,9 @@ argocd app sync boutique     # ручной sync, если нужен немед
 #### YC_FOLDER_ID           masked	                ID каталога
 #### CLUSTER_NAME           online-boutique-project имя кластера
 #### NODE_COUNT	            3                       количество узлов
-#### ARGOCD_ADMIN_PASSWORD	masked	                пароль admin ArgoCD облачного кластера
+#### ARGOCD_ADMIN_PASSWORD	masked, protected	      пароль admin ArgoCD облачного кластера
+
+!
 
 #### 🌟 Запуск и проверка
 ##### 1. Коммит пайплайна
