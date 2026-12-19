@@ -1,26 +1,88 @@
+stages:
+  - validate
+  - plan
+  - deploy
+  - destroy
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+default:
+  before_script:
+    - chmod +x ./scripts/*.sh
+
+variables:
+  DEPLOY_TARGET: "cloud"          # по умолчанию — minikube; переопределяется при Run pipeline на cloud
+  TF_DIR: "terraform"
+
+  # Маппинг секретов из CI/CD Variables в переменные Terraform
+  TF_VAR_yc_token: "$YC_TOKEN"
+  TF_VAR_yc_cloud_id: "$YC_CLOUD_ID"
+  TF_VAR_yc_folder_id: "$YC_FOLDER_ID"
+  TF_VAR_cluster_name: "$CLUSTER_NAME"
+
+terraform-validate:
+  stage: validate
+  tags: [shell]
+  script:
+    - cd $TF_DIR
+    - terraform init -backend=false
+    - terraform validate
+
+terraform-plan:
+  stage: plan
+  tags: [shell]
+  rules:
+    - if: '$DEPLOY_TARGET == "cloud"'
+  script:
+    - cd $TF_DIR
+    - terraform init
+    - terraform plan -input=false -out=tfplan
+  artifacts:
+    paths:
+      - terraform/tfplan
+    expire_in: 1 hour
+
 deploy-minikube:
   stage: deploy
-  tags: [shell, minikube]
+  tags: [shell]
+  timeout: 2h
+  rules:
+    - if: '$DEPLOY_TARGET != "cloud"'
   script:
     - ./scripts/minikube.sh up
     - ./scripts/deploy-all.sh dev
   environment:
     name: dev
-  rules:
-    - if: '$DEPLOY_TARGET == "minikube" && $CI_COMMIT_BRANCH == "Kubernetes-project-dev"'
 
 deploy-cloud:
   stage: deploy
+  tags: [shell]
+  timeout: 2h
   needs: [terraform-plan]
+  environment:
+    name: prod
+  rules:
+    - if: '$DEPLOY_TARGET == "cloud"'
+      when: manual
   script:
     - cd $TF_DIR
     - terraform apply -input=false -auto-approve tfplan
     - CLUSTER_ID=$(terraform output -raw cluster_id)
-    - ~/.yandex-cloud/bin/yc managed-kubernetes cluster get-credentials --id $CLUSTER_ID --external
+    - yc managed-kubernetes cluster get-credentials --id $CLUSTER_ID --external
     - kubectl get nodes
     - cd "$CI_PROJECT_DIR"
     - ./scripts/deploy-all.sh prod
-  environment:
-    name: prod
+
+destroy-cloud:
+  stage: destroy
+  tags: [shell]
+  needs: [terraform-plan]
   rules:
-    - if: '$DEPLOY_TARGET == "cloud" && $CI_COMMIT_BRANCH == "Kubernetes-project-prod"'
+    - if: '$DEPLOY_TARGET == "cloud"'
+      when: manual
+  script:
+    - cd $TF_DIR
+    - terraform init
+    - terraform destroy -input=false -auto-approve

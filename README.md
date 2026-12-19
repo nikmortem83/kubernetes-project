@@ -1,7 +1,7 @@
 # Проектная работа "Развёртывание и управление Managed кластерами Kubernetes с использованием Terraform и GitLab-CI"
 # Морозов Н.Н. Kubernetes-2026-05
 
-### 📌 kubernetes-project/
+### 📌 kubernetes-project-prod/
 #### ├── .gitlab-ci.yml                Единый пайплайн (с флагами minikube/cloud)
 #### ├── README.md                     Документация: шаги, переменные, как повторить
 #### ├── terraform/                    IaC для Managed K8s (Yandex Cloud)
@@ -174,7 +174,7 @@ helm upgrade --install boutique helm/online-boutique \
 kubectl apply -f manifests/frontend-asm-ingress.yaml
 kubectl apply -f manifests/istio-metrics.yaml
 kubectl apply -f manifests/mon-prometheusrule.yaml 
-kubectl apply -f manifests/mon-networkpolicy.yaml
+kubectl apply -f manifests/mon-networkpolicy.yaml.gitlab-ci.yml
 
 ### удаление правил и политик
 kubectl delete -f manifests/frontend-asm-ingress.yaml
@@ -211,6 +211,54 @@ helm upgrade --install kiali-server kiali/kiali-server \
 ### Удаление кластера:
 #### 🌟 ./scripts/destroy-all.sh (chmod +x kubernetes-project/scripts/destroy-all.sh)
 
+
+### Ставим gitlab-runner на Debian
+curl -L "https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh" | sudo bash
+sudo apt install -y gitlab-runner
+sudo useradd --comment 'GitLab Runner' --create-home gitlab-runner --shell /bin/bash
+
+### Регистрируем раннер Settings → CI/CD → Runners
+sudo gitlab-runner register \
+  --url https://gitlab.com \
+  --token glrt-...
+
+### Права и окружение для пользователя gitlab-runner
+sudo usermod -aG docker gitlab-runner
+sudo systemctl restart gitlab-runner
+
+sudo -u gitlab-runner tee /home/gitlab-runner/.terraformrc <<'EOF'
+provider_installation {
+  network_mirror {
+    url = "https://terraform-mirror.yandexcloud.net"
+  }
+}
+EOF
+
+#### kubeuser@DebianKube:~/Kubernetes-2026-05/kubernetes-project$ gitlab-runner --version
+#### Version:      19.7.0
+#### Git revision: 9436a8e2
+#### Git branch:   19-7-stable
+#### GO version:   go1.26.11
+#### Built:        2026-12-16T06:32:40Z
+#### OS/Arch:      linux/amd64
+#### kubeuser@DebianKube:~/Kubernetes-2026-05/kubernetes-project$ sudo -u gitlab-runner bash -c 'id -nG'
+#### gitlab-runner docker
+#### kubeuser@DebianKube:~/Kubernetes-2026-05/kubernetes-project$ sudo -u gitlab-runner yc version 
+#### Yandex Cloud CLI 1.41.0 linux/amd64
+#### kubeuser@DebianKube:~/Kubernetes-2026-05/kubernetes-project$ sudo -u gitlab-runner bash -c 'which minikube kubectl helm terraform yc istioctl && docker ps'
+#### /usr/local/bin/minikube
+#### /usr/local/bin/kubectl
+#### /usr/local/bin/helm
+#### /usr/local/bin/terraform
+#### /usr/local/bin/yc
+#### /usr/local/bin/istioctl
+#### CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+#### kubeuser@DebianKube:~/Kubernetes-2026-05/kubernetes-project$ sudo gitlab-runner verify
+#### Runtime platform                                    arch=amd64 os=linux pid=11530 revision=9436a8e2 version=19.7.0
+#### Running in system-mode.                            
+#### Verifying runner... is valid                        correlation_id=a6afd4b7ba3b2d6f-ARN runner=LewgZBme8 runner_name=shell
+
+[![Screenshot Runners](/manifests/img/Runners.png)](/manifests/img/Runners.png)
 
 ## 🎉 Развертывание в Yandex Cloud - kubernetes-project-prod
 
@@ -285,7 +333,9 @@ argocd app sync boutique     # ручной sync, если нужен немед
 #### YC_FOLDER_ID           masked	                ID каталога
 #### CLUSTER_NAME           online-boutique-project имя кластера
 #### NODE_COUNT	            3                       количество узлов
-#### ARGOCD_ADMIN_PASSWORD	masked	                пароль admin ArgoCD облачного кластера
+#### ARGOCD_ADMIN_PASSWORD	masked, protected	      пароль admin ArgoCD облачного кластера
+
+[![Screenshot Variables](/manifests/img/Variables.png)](/manifests/img/Variables.png)
 
 #### 🌟 Запуск и проверка
 ##### 1. Коммит пайплайна
@@ -313,11 +363,15 @@ argocd app get boutique            # Healthy + Synced
 ##### 1. Создаём проект в GitLab с зеркалом
 gitlab.com → New project → Import project → Repository by URL
 
+https://gitlab.com/kubernetes-2026-05/nikmortem83_repo.git
+
 ##### 2. Включаем и настраиваем зеркалирование
 glab api projects/<project_id> -X PUT \
   -f mirror=true \
   -f mirror_trigger_builds=true \
   -f pull_mirror="https://<user>:<PAT>@github.com/nikmortem83/kubernetes-project.git"
+
+[![Screenshot Gibrid](/manifests/img/Gibrid.png)](/manifests/img/Gibrid.png)
 
 ##### 3. Запускаем первый синк вручную
 glab api projects/<project_id> -X POST /mirror/pull
@@ -330,7 +384,7 @@ glab ci run -R nikmortem83/kubernetes-project -f DEPLOY_TARGET=cloud
 
 ##### Рабочий цикл в гибриде:
 cd ~/Kubernetes-2026-05/kubernetes-project
-git remove -v  # origin должен указывать на github.com
+git remote -v
 git add .
 git commit -m "add  gateway manifest"
 git push origin main
@@ -341,3 +395,11 @@ glab api project/<project_id> -X /mirror/pull
 ###### Пайплан самостоятельно стартует (mirror_trigger_builds)
 glab ci list -R nikmortem83/kubernetes-project
 glab ci status -R nikmortem83/kubernetes-project
+
+#### Скрин пайплайна
+
+[![Pipeline overview](/manifests/img/Pipeline-prod.png)](/manifests/img/Pipeline-prod.png)
+
+[![Deploy minikube job](/manifests/img/Pipeline-dev-minikube.png)](/manifests/img/Pipeline-dev-minikube.png)
+
+[![Deploy cloud job](/manifests/img/Pipeline-prod-cloud.png)](/manifests/img/Pipeline-prod-cloud.png)

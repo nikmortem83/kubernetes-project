@@ -58,20 +58,14 @@ resource "yandex_kubernetes_cluster" "k8s" {
 
   master {
     version = var.cluster_version
-
-    regional {
-      region = "ru-central1"
-      location {
-        zone      = var.zone
-        subnet_id = yandex_vpc_subnet.k8s-subnet.id
-      }
+    zonal {
+      zone      = var.zone
+      subnet_id = yandex_vpc_subnet.k8s-subnet.id
     }
-
     maintenance_policy {
       auto_upgrade = false
     }
-
-    public_ip = true   # внешний адрес мастера, чтобы работать с него снаружи
+    public_ip = true
   }
 
   service_account_id      = yandex_iam_service_account.sa.id
