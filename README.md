@@ -1,7 +1,7 @@
 # Проектная работа "Развёртывание и управление Managed кластерами Kubernetes с использованием Terraform и GitLab-CI"
 # Морозов Н.Н. Kubernetes-2026-05
 
-### 📌 kubernetes-project/
+### 📌 kubernetes-project-prod/
 #### ├── .gitlab-ci.yml                Единый пайплайн (с флагами minikube/cloud)
 #### ├── README.md                     Документация: шаги, переменные, как повторить
 #### ├── terraform/                    IaC для Managed K8s (Yandex Cloud)
@@ -212,18 +212,17 @@ helm upgrade --install kiali-server kiali/kiali-server \
 #### 🌟 ./scripts/destroy-all.sh (chmod +x kubernetes-project/scripts/destroy-all.sh)
 
 
-### 1. Ставим gitlab-runner на Debian
+### Ставим gitlab-runner на Debian
 curl -L "https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh" | sudo bash
 sudo apt install -y gitlab-runner
 sudo useradd --comment 'GitLab Runner' --create-home gitlab-runner --shell /bin/bash
 
-### 2. Регистрируем раннер Settings → CI/CD → Runners
+### Регистрируем раннер Settings → CI/CD → Runners
 sudo gitlab-runner register \
   --url https://gitlab.com \
   --token glrt-...
 
-
-### 3. Права и окружение для пользователя gitlab-runner
+### Права и окружение для пользователя gitlab-runner
 sudo usermod -aG docker gitlab-runner
 sudo systemctl restart gitlab-runner
 
@@ -259,6 +258,7 @@ EOF
 #### Running in system-mode.                            
 #### Verifying runner... is valid                        correlation_id=a6afd4b7ba3b2d6f-ARN runner=LewgZBme8 runner_name=shell
 
+[![Screenshot Runners](/manifests/img/Runners.png)](/manifests/img/Runners.png)
 
 ## 🎉 Развертывание в Yandex Cloud - kubernetes-project-prod
 
@@ -335,7 +335,7 @@ argocd app sync boutique     # ручной sync, если нужен немед
 #### NODE_COUNT	            3                       количество узлов
 #### ARGOCD_ADMIN_PASSWORD	masked, protected	      пароль admin ArgoCD облачного кластера
 
-
+[![Screenshot Variables](/manifests/img/Variables.png)](/manifests/img/Variables.png)
 
 #### 🌟 Запуск и проверка
 ##### 1. Коммит пайплайна
@@ -371,8 +371,7 @@ glab api projects/<project_id> -X PUT \
   -f mirror_trigger_builds=true \
   -f pull_mirror="https://<user>:<PAT>@github.com/nikmortem83/kubernetes-project.git"
 
-
-
+[![Screenshot Gibrid](/manifests/img/Gibrid.png)](/manifests/img/Gibrid.png)
 
 ##### 3. Запускаем первый синк вручную
 glab api projects/<project_id> -X POST /mirror/pull
@@ -399,10 +398,8 @@ glab ci status -R nikmortem83/kubernetes-project
 
 #### Скрин пайплайна
 
-[![Pipeline overview](/manifests/img/pipeline-overview.png)](/manifests/img/pipeline-overview.png)
+[![Pipeline overview](/manifests/img/Pipeline-prod.png)](/manifests/img/Pipeline-prod.png)
 
-[![Deploy minikube job](/manifests/img/pipeline-minikube.png)](/manifests/img/pipeline-minikube.png)
+[![Deploy minikube job](/manifests/img/Pipeline-dev-minikube.png)](/manifests/img/Pipeline-dev-minikube.png)
 
-[![Deploy cloud job](/manifests/img/pipeline-cloud.png)](/manifests/img/pipeline-cloud.png)
-
-[![ArgoCD sync](/manifests/img/pipeline-argocd.png)](/manifests/img/pipeline-argocd.png)
+[![Deploy cloud job](/manifests/img/Pipeline-prod-cloud.png)](/manifests/img/Pipeline-prod-cloud.png)
