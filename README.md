@@ -1,7 +1,7 @@
 # Проектная работа "Развёртывание и управление Managed кластерами Kubernetes с использованием Terraform и GitLab-CI"
 # Морозов Н.Н. Kubernetes-2026-05
 
-### 📌 kubernetes-project-prod/
+### 📌 kubernetes-project-dev/
 #### ├── .gitlab-ci.yml                Единый пайплайн (с флагами minikube/cloud)
 #### ├── README.md                     Документация: шаги, переменные, как повторить
 #### ├── terraform/                    IaC для Managed K8s (Yandex Cloud)
